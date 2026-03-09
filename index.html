@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Book Cover Prompt Generator</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;800;900&family=Rajdhani:wght@600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:       #050810;
+    --bg2:      #080d1a;
+    --bg3:      #0c1224;
+    --cyan:     #00e5ff;
+    --cyan-dim: #0099bb;
+    --cyan-glow:#00e5ff44;
+    --magenta:  #ff2d6b;
+    --mag-glow: #ff2d6b33;
+    --yellow:   #f5e642;
+    --text:     #c8ddf5;
+    --text-dim: #5a7a9a;
+    --border:   #0f2a44;
+    --border-hi:#1a4060;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Rajdhani', sans-serif;
+    font-weight: 600;
+    min-height: 100vh;
+    overflow-x: hidden;
+    cursor: crosshair;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,229,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,229,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    animation: gridMove 20s linear infinite;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  @keyframes gridMove {
+    0%   { background-position: 0 0; }
+    100% { background-position: 40px 40px; }
+  }
+
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.07) 2px, rgba(0,0,0,0.07) 4px);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .page-wrap { position: relative; z-index: 1; }
+
+  /* HEADER */
+  .masthead {
+    padding: 60px 24px 40px;
+    text-align: center;
+    position: relative;
+    border-bottom: 1px solid var(--border-hi);
+    overflow: hidden;
+  }
+
+  .masthead-glow {
+    position: absolute;
+    top: -60px; left: 50%;
+    transform: translateX(-50%);
+    width: 600px; height: 300px;
+    background: radial-gradient(ellipse, rgba(0,229,255,0.12) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .masthead-tag {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 5px;
+    color: var(--cyan);
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    animation: fadeSlideDown 0.8s ease both;
+  }
+
+  .masthead-tag::before, .masthead-tag::after {
+    content: '';
+    width: 40px; height: 1px;
+    background: var(--cyan);
+    opacity: 0.5;
+  }
+
+  .masthead h1 {
+    font-family: 'Orbitron', sans-serif;
+    font-weight: 900;
+    font-size: clamp(28px, 6vw, 62px);
+    line-height: 1;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    animation: fadeSlideDown 0.9s ease both 0.1s;
+  }
+
+  .masthead h1 .line1 { color: #fff; display: block; }
+  .masthead h1 .line2 {
+    color: var(--cyan);
+    display: block;
+    text-shadow: 0 0 30px var(--cyan), 0 0 60px var(--cyan-glow);
+  }
+
+  .masthead-sub {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 13px;
+    color: var(--text-dim);
+    margin-top: 16px;
+    letter-spacing: 2px;
+    animation: fadeSlideDown 1s ease both 0.2s;
+  }
+
+  .corner-decor {
+    position: absolute;
+    width: 24px; height: 24px;
+    border-color: var(--cyan);
+    border-style: solid;
+    opacity: 0.4;
+  }
+  .corner-decor.tl { top: 16px; left: 16px; border-width: 2px 0 0 2px; }
+  .corner-decor.tr { top: 16px; right: 16px; border-width: 2px 2px 0 0; }
+  .corner-decor.bl { bottom: 16px; left: 16px; border-width: 0 0 2px 2px; }
+  .corner-decor.br { bottom: 16px; right: 16px; border-width: 0 2px 2px 0; }
+
+  @keyframes fadeSlideDown {
+    from { opacity: 0; transform: translateY(-16px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* CONTAINER */
+  .container {
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 40px 24px 100px;
+  }
+
+  /* SECTION LABEL */
+  .section-label {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    color: var(--cyan);
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .section-label .num {
+    background: var(--cyan);
+    color: var(--bg);
+    font-weight: 700;
+    padding: 2px 7px;
+    font-size: 10px;
+  }
+
+  .section-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, var(--border-hi), transparent);
+  }
+
+  /* FORM */
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+
+  @media (max-width: 600px) { .form-grid { grid-template-columns: 1fr; } }
+
+  .field { display: flex; flex-direction: column; gap: 8px; }
+  .field.full { grid-column: 1 / -1; }
+
+  label {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--text-dim);
+  }
+
+  input, select, textarea {
+    background: var(--bg3);
+    border: 1px solid var(--border-hi);
+    padding: 11px 14px;
+    font-family: 'Rajdhani', sans-serif;
+    font-weight: 700;
+    font-size: 15px;
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+    width: 100%;
+    clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%);
+  }
+
+  input:focus, select:focus, textarea:focus {
+    border-color: var(--cyan);
+    background: #0a1828;
+    box-shadow: 0 0 0 1px var(--cyan), inset 0 0 20px rgba(0,229,255,0.04);
+  }
+
+  input::placeholder, textarea::placeholder { color: var(--text-dim); font-weight: 600; }
+  textarea { resize: vertical; min-height: 80px; }
+
+  select {
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%2300e5ff' stroke-width='1.5' fill='none'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 14px center;
+    padding-right: 38px;
+    cursor: pointer;
+  }
+
+  select option { background: var(--bg3); }
+
+  /* CHIPS */
+  .chip-group { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
+
+  .chip {
+    background: transparent;
+    border: 1px solid var(--border-hi);
+    padding: 7px 16px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 1px;
+    color: var(--text-dim);
+    cursor: pointer;
+    transition: all 0.15s;
+    user-select: none;
+    clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%);
+    text-transform: uppercase;
+  }
+
+  .chip:hover { border-color: var(--cyan); color: var(--cyan); background: rgba(0,229,255,0.05); }
+  .chip.active {
+    background: var(--cyan);
+    border-color: var(--cyan);
+    color: var(--bg);
+    font-weight: 700;
+    box-shadow: 0 0 14px var(--cyan-glow);
+  }
+
+  /* DIVIDER */
+  .divider {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 32px 0;
+    position: relative;
+  }
+
+  .divider::after {
+    content: '◆';
+    position: absolute;
+    left: 50%; top: 50%;
+    transform: translate(-50%, -50%);
+    background: var(--bg);
+    color: var(--border-hi);
+    font-size: 10px;
+    padding: 0 10px;
+  }
+
+  /* GENERATE BUTTON */
+  .btn-generate {
+    display: block;
+    width: 100%;
+    padding: 20px;
+    background: transparent;
+    border: 2px solid var(--cyan);
+    font-family: 'Orbitron', sans-serif;
+    font-weight: 800;
+    font-size: 15px;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    color: var(--cyan);
+    cursor: pointer;
+    transition: all 0.25s;
+    position: relative;
+    overflow: hidden;
+    margin-top: 8px;
+    clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 16px 100%, 0 calc(100% - 16px));
+    text-shadow: 0 0 10px var(--cyan);
+    box-shadow: 0 0 20px var(--cyan-glow), inset 0 0 20px rgba(0,229,255,0.03);
+  }
+
+  .btn-generate::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--cyan);
+    transform: translateX(-100%) skewX(-10deg);
+    transition: transform 0.35s ease;
+    z-index: 0;
+  }
+
+  .btn-generate:hover::before { transform: translateX(0) skewX(-10deg); }
+  .btn-generate:hover { color: var(--bg); text-shadow: none; }
+  .btn-generate span { position: relative; z-index: 1; }
+
+  /* OUTPUT */
+  .output-wrapper {
+    margin-top: 48px;
+    opacity: 0;
+    transform: translateY(20px);
+    transition: all 0.5s ease;
+    pointer-events: none;
+  }
+
+  .output-wrapper.visible { opacity: 1; transform: translateY(0); pointer-events: auto; }
+
+  .output-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+
+  .output-header span {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 4px;
+    color: var(--magenta);
+    text-transform: uppercase;
+  }
+
+  .output-header::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, var(--magenta), transparent);
+    opacity: 0.5;
+  }
+
+  .output-box {
+    background: var(--bg2);
+    border: 1px solid var(--border-hi);
+    border-left: 3px solid var(--magenta);
+    padding: 28px;
+    position: relative;
+    box-shadow: 0 0 40px rgba(255,45,107,0.08), inset 0 0 40px rgba(0,0,0,0.3);
+    clip-path: polygon(0 0, calc(100% - 20px) 0, 100% 20px, 100% 100%, 0 100%);
+  }
+
+  .output-box::before {
+    content: '// GENERATED PROMPT';
+    position: absolute;
+    top: 10px; right: 16px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px;
+    color: var(--border-hi);
+    letter-spacing: 2px;
+  }
+
+  .prompt-text {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 13px;
+    line-height: 2;
+    color: #a8d8f0;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  .prompt-text .hl  { color: var(--cyan); font-weight: 700; }
+  .prompt-text .tag { color: var(--magenta); }
+
+  .copy-row { display: flex; gap: 12px; margin-top: 16px; }
+
+  .btn-copy, .btn-reset {
+    flex: 1;
+    padding: 13px;
+    border: 1px solid var(--border-hi);
+    background: transparent;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.2s;
+    color: var(--text-dim);
+    clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%);
+  }
+
+  .btn-copy:hover { background: var(--magenta); border-color: var(--magenta); color: #fff; box-shadow: 0 0 20px var(--mag-glow); }
+  .btn-reset:hover { background: var(--bg3); border-color: var(--text-dim); color: var(--text); }
+
+  /* TIPS */
+  .tips-box {
+    background: var(--bg2);
+    border: 1px solid var(--border-hi);
+    border-top: 2px solid var(--yellow);
+    padding: 24px 28px;
+    margin-top: 28px;
+    clip-path: polygon(0 0, calc(100% - 20px) 0, 100% 20px, 100% 100%, 0 100%);
+  }
+
+  .tips-box h3 {
+    font-family: 'Orbitron', sans-serif;
+    font-weight: 800;
+    font-size: 12px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--yellow);
+    margin-bottom: 16px;
+    text-shadow: 0 0 10px rgba(245,230,66,0.4);
+  }
+
+  .tips-box ul { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+
+  .tips-box li {
+    font-family: 'Rajdhani', sans-serif;
+    font-weight: 700;
+    font-size: 15px;
+    color: var(--text-dim);
+    padding-left: 20px;
+    position: relative;
+    line-height: 1.5;
+  }
+
+  .tips-box li::before { content: '▶'; position: absolute; left: 0; color: var(--yellow); font-size: 9px; top: 4px; }
+  .tips-box li strong { color: var(--cyan); }
+
+  /* TOAST */
+  .toast {
+    position: fixed;
+    bottom: 40px; left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--cyan);
+    color: var(--bg);
+    font-family: 'Orbitron', sans-serif;
+    font-weight: 800;
+    font-size: 11px;
+    letter-spacing: 3px;
+    padding: 13px 28px;
+    opacity: 0;
+    transition: all 0.3s;
+    z-index: 9999;
+    clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%);
+    box-shadow: 0 0 30px var(--cyan);
+  }
+
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+
+  .cursor {
+    display: inline-block;
+    width: 3px; height: 0.85em;
+    background: var(--cyan);
+    margin-left: 4px;
+    vertical-align: middle;
+    animation: blink 1s step-end infinite;
+  }
+
+  /* STATUS BAR */
+  .status-bar {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    height: 28px;
+    background: var(--bg2);
+    border-top: 1px solid var(--border-hi);
+    display: flex;
+    align-items: center;
+    padding: 0 20px;
+    gap: 24px;
+    z-index: 100;
+  }
+
+  .status-item {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: var(--text-dim);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .status-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--cyan);
+    box-shadow: 0 0 6px var(--cyan);
+    animation: blink 2s ease infinite;
+  }
+
+  .status-dot.mag { background: var(--magenta); box-shadow: 0 0 6px var(--magenta); }
+</style>
+</head>
+<body>
+<div class="page-wrap">
+
+  <div class="masthead">
+    <div class="masthead-glow"></div>
+    <div class="corner-decor tl"></div>
+    <div class="corner-decor tr"></div>
+    <div class="corner-decor bl"></div>
+    <div class="corner-decor br"></div>
+    <div class="masthead-tag">PROFESSIONAL DESIGN TOOL · v2.0</div>
+    <h1>
+      <span class="line1">BOOK COVER</span>
+      <span class="line2">PROMPT GENERATOR<span class="cursor"></span></span>
+    </h1>
+    <p class="masthead-sub">// GENERATE AI PROMPTS FOR ANY BOOK THEME //</p>
+  </div>
+
+  <div class="container">
+
+    <div class="section-label"><span class="num">01</span> INFORMASI DASAR</div>
+    <div class="form-grid">
+      <div class="field">
+        <label>Judul Buku</label>
+        <input type="text" id="title" placeholder="cth: Batas Cakrawala" />
+      </div>
+      <div class="field">
+        <label>Nama Penulis</label>
+        <input type="text" id="author" placeholder="cth: Rina Kartika" />
+      </div>
+      <div class="field">
+        <label>Genre / Tema</label>
+        <select id="genre">
+          <option value="">— PILIH GENRE —</option>
+          <option>Fiksi Sastra</option>
+          <option>Romance / Percintaan</option>
+          <option>Thriller / Misteri</option>
+          <option>Horror / Horor</option>
+          <option>Fantasi Epik</option>
+          <option>Sci-Fi / Fiksi Ilmiah</option>
+          <option>Self-Help / Pengembangan Diri</option>
+          <option>Bisnis & Keuangan</option>
+          <option>Sejarah & Biografi</option>
+          <option>Spiritualitas / Religi</option>
+          <option>Young Adult (YA)</option>
+          <option>Children's Book / Buku Anak</option>
+          <option>Puisi / Kumpulan Sajak</option>
+          <option>Komik / Novel Grafis</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Sub-judul / Tagline (opsional)</label>
+        <input type="text" id="subtitle" placeholder="cth: Sebuah kisah tentang menemukan diri" />
+      </div>
+      <div class="field full">
+        <label>Sinopsis Singkat (1–2 kalimat)</label>
+        <textarea id="synopsis" placeholder="cth: Seorang pelukis kehilangan ingatannya dan menemukan satu-satunya kunci masa lalu ada di kanvas yang belum selesai..."></textarea>
+      </div>
+    </div>
+
+    <hr class="divider">
+
+    <div class="section-label"><span class="num">02</span> VISUAL & ESTETIKA</div>
+    <div class="form-grid">
+      <div class="field">
+        <label>Mood / Suasana</label>
+        <select id="mood">
+          <option value="">— PILIH MOOD —</option>
+          <option>Gelap & Misterius</option>
+          <option>Hangat & Nostalgik</option>
+          <option>Epik & Megah</option>
+          <option>Minimalis & Elegan</option>
+          <option>Ceria & Berwarna</option>
+          <option>Romantis & Lembut</option>
+          <option>Futuristik & Dingin</option>
+          <option>Suram & Melankolis</option>
+          <option>Misterius & Mistis</option>
+          <option>Tegang & Dramatis</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Palet Warna</label>
+        <select id="palette">
+          <option value="">— PILIH PALET —</option>
+          <option>Hitam, merah darah, dan emas</option>
+          <option>Biru tua laut, putih bersih, dan perak</option>
+          <option>Cokelat tembaga, krem, dan hijau tua</option>
+          <option>Ungu gelap, lavender, dan perak</option>
+          <option>Oranye senja, merah bata, dan kuning mustard</option>
+          <option>Abu-abu baja, putih, dan biru elektrik</option>
+          <option>Pastel pink, nude, dan gold rose</option>
+          <option>Hijau hutan, cokelat tanah, dan kuning pucat</option>
+          <option>Monokrom hitam-putih kontras tinggi</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Elemen Visual Utama</label>
+        <select id="element">
+          <option value="">— PILIH ELEMEN —</option>
+          <option>Figur manusia / silhouette</option>
+          <option>Landscape / pemandangan alam</option>
+          <option>Objek simbolik (buku, jam, cermin, dll)</option>
+          <option>Arsitektur / gedung / kota</option>
+          <option>Abstrak / geometris</option>
+          <option>Flora & fauna</option>
+          <option>Wajah / potret karakter</option>
+          <option>Tipografi dominan (text-heavy)</option>
+          <option>Ilustrasi tangan / hand-drawn</option>
+          <option>Foto real / fotografi</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Gaya Ilustrasi</label>
+        <select id="style">
+          <option value="">— PILIH GAYA —</option>
+          <option>Digital painting realistis</option>
+          <option>Ilustrasi flat minimalis</option>
+          <option>Watercolor / cat air</option>
+          <option>Ink & pen / tinta hitam</option>
+          <option>Photomanipulation</option>
+          <option>Art deco / vintage ornamental</option>
+          <option>Grafis vektor bold</option>
+          <option>Tekstur grunge & collage</option>
+          <option>3D render sinematik</option>
+          <option>Woodcut / linocut klasik</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="field" style="margin-bottom:24px;">
+      <label>Referensi Estetika Tambahan (opsional)</label>
+      <input type="text" id="reference" placeholder="cth: seperti cover Penguin Classics, atau karya Chip Kidd, estetika Saul Bass" />
+    </div>
+
+    <hr class="divider">
+
+    <div class="section-label"><span class="num">03</span> TIPOGRAFI</div>
+    <div class="chip-group" id="typo-chips">
+      <div class="chip" data-val="serif klasik elegan">Serif Klasik</div>
+      <div class="chip" data-val="sans-serif modern bersih">Sans-serif Modern</div>
+      <div class="chip" data-val="handwritten / kaligrafi">Kaligrafi</div>
+      <div class="chip" data-val="display font bold dramatis">Display Bold</div>
+      <div class="chip" data-val="vintage retro letterpress">Vintage Retro</div>
+      <div class="chip" data-val="monospace / typewriter">Typewriter</div>
+      <div class="chip" data-val="dekoratif art deco">Art Deco</div>
+      <div class="chip" data-val="minimalis tipografi bersih">Ultra Minimal</div>
+    </div>
+
+    <hr class="divider">
+
+    <div class="section-label"><span class="num">04</span> DETAIL TEKNIS</div>
+    <div class="form-grid">
+      <div class="field">
+        <label>Platform / Tools</label>
+        <select id="platform">
+          <option>Canva AI</option>
+          <option>ChatGPT (Image Generation)</option>
+          <option>Google Gemini</option>
+          <option>DALL·E 3</option>
+          <option>Leonardo AI</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Rasio / Ukuran</label>
+        <select id="ratio">
+          <option value="portrait 2:3 (standar buku)">2:3 Portrait — Standar Buku</option>
+          <option value="portrait 3:4">3:4 Portrait</option>
+          <option value="square 1:1">1:1 Square</option>
+          <option value="tall 9:16">9:16 — Social Media</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Kualitas Output</label>
+        <select id="quality">
+          <option value="ultra detailed, 8k resolution, print quality">Ultra HD / Print (8K)</option>
+          <option value="highly detailed, 4k resolution">High Detail (4K)</option>
+          <option value="detailed, high resolution">Standard High-Res</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Bahasa Prompt</label>
+        <select id="lang">
+          <option value="en">Inggris (lebih efektif)</option>
+          <option value="id">Indonesia</option>
+        </select>
+      </div>
+    </div>
+
+    <button class="btn-generate" onclick="generatePrompt()">
+      <span>⚡ GENERATE PROMPT ⚡</span>
+    </button>
+
+    <!-- OUTPUT -->
+    <div class="output-wrapper" id="output-wrapper">
+      <div class="output-header"><span>OUTPUT PROMPT</span></div>
+      <div class="output-box">
+        <div class="prompt-text" id="prompt-output"></div>
+      </div>
+      <div class="copy-row">
+        <button class="btn-copy" onclick="copyPrompt()">⊕ SALIN PROMPT</button>
+        <button class="btn-reset" onclick="resetAll()">↺ RESET</button>
+      </div>
+      <div class="tips-box">
+        <h3>⚡ TIPS PROFESIONAL DESAINER</h3>
+        <ul>
+          <li>Tambahkan <strong>"—no text, no watermark"</strong> di akhir jika ingin menyusun tipografi sendiri di Canva / Photoshop.</li>
+          <li>Untuk Midjourney, tambahkan <strong>"--ar 2:3 --v 6 --style raw"</strong> untuk kontrol penuh.</li>
+          <li>Coba variasi <strong>3–5 kali</strong>; AI bersifat probabilistik — setiap run hasilnya berbeda.</li>
+          <li>Gabungkan 2 gaya untuk hasil unik: misal <strong>"watercolor meets risograph print"</strong>.</li>
+          <li>Prompt dengan referensi <strong>nama seniman/fotografer</strong> menghasilkan konsistensi visual lebih tinggi.</li>
+        </ul>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="status-bar">
+  <div class="status-item"><div class="status-dot"></div> SYSTEM ONLINE</div>
+  <div class="status-item"><div class="status-dot mag"></div> AI PROMPT ENGINE</div>
+  <div class="status-item" id="status-fields">FIELDS: 0/6 FILLED</div>
+</div>
+
+<div class="toast" id="toast">PROMPT TERSALIN ✓</div>
+
+<script>
+  document.querySelectorAll('#typo-chips .chip').forEach(c =>
+    c.addEventListener('click', () => c.classList.toggle('active'))
+  );
+
+  const tracked = ['title','genre','mood','palette','element','style'];
+  function updateStatus() {
+    const filled = tracked.filter(id => document.getElementById(id).value.trim()).length;
+    document.getElementById('status-fields').textContent = `FIELDS: ${filled}/6 FILLED`;
+  }
+  tracked.forEach(id => {
+    document.getElementById(id).addEventListener('input', updateStatus);
+    document.getElementById(id).addEventListener('change', updateStatus);
+  });
+
+  let generatedPrompt = '';
+
+  function getTypo() {
+    const a = [...document.querySelectorAll('#typo-chips .chip.active')].map(c => c.dataset.val);
+    return a.length ? a.join(', ') : 'serif klasik';
+  }
+
+  function generatePrompt() {
+    const v = id => document.getElementById(id).value.trim();
+    const title=v('title'), author=v('author'), genre=v('genre'), subtitle=v('subtitle'),
+          synopsis=v('synopsis'), mood=v('mood'), palette=v('palette'), element=v('element'),
+          style=v('style'), reference=v('reference'), typo=getTypo(),
+          platform=v('platform'), ratio=document.getElementById('ratio').value,
+          quality=document.getElementById('quality').value, lang=v('lang');
+
+    if (!title||!genre||!mood||!palette||!element||!style) {
+      ['title','genre','mood','palette','element','style'].forEach(id => {
+        if (!document.getElementById(id).value.trim()) {
+          const el = document.getElementById(id);
+          el.style.borderColor='#ff2d6b';
+          el.style.boxShadow='0 0 0 1px #ff2d6b, 0 0 14px rgba(255,45,107,0.3)';
+          setTimeout(()=>{ el.style.borderColor=''; el.style.boxShadow=''; }, 2000);
+        }
+      });
+      return;
+    }
+
+    generatedPrompt = lang==='en'
+      ? buildEn({title,author,genre,subtitle,synopsis,mood,palette,element,style,reference,typo,platform,ratio,quality})
+      : buildId({title,author,genre,subtitle,synopsis,mood,palette,element,style,reference,typo,platform,ratio,quality});
+
+    renderPrompt(generatedPrompt);
+  }
+
+  function buildEn({title,author,genre,subtitle,synopsis,mood,palette,element,style,reference,typo,platform,ratio,quality}) {
+    let l=[];
+    l.push(`Book cover design for "${title}"${author?` by ${author}`:''},  ${genre} genre.`);
+    if (subtitle) l.push(`Subtitle: "${subtitle}".`);
+    if (synopsis) l.push(`Concept: ${synopsis}`);
+    l.push('');
+    l.push(`Visual Style: ${style} illustration technique.`);
+    l.push(`Main Visual Element: ${element} as the focal point.`);
+    l.push(`Mood & Atmosphere: ${mood} — strong emotional resonance with the reader.`);
+    l.push(`Color Palette: ${palette} — intentional, high-contrast harmony.`);
+    l.push('');
+    l.push(`Typography: ${typo} font treatment, beautifully integrated into the composition.`);
+    l.push('');
+    l.push(`Composition: award-winning book cover layout, professional editorial design, dramatic lighting, rich textures, cinematic depth of field.`);
+    if (reference) l.push(`Aesthetic reference: ${reference}.`);
+    l.push('');
+    l.push(`Technical: ${ratio}, ${quality}, optimized for ${platform}, publishable print quality.`);
+    return l.join('\n');
+  }
+
+  function buildId({title,author,genre,subtitle,synopsis,mood,palette,element,style,reference,typo,platform,ratio,quality}) {
+    let l=[];
+    l.push(`Desain sampul buku untuk judul "${title}"${author?` karya ${author}`:''},  genre ${genre}.`);
+    if (subtitle) l.push(`Sub-judul: "${subtitle}".`);
+    if (synopsis) l.push(`Konsep cerita: ${synopsis}`);
+    l.push('');
+    l.push(`Gaya visual: teknik ilustrasi ${style}.`);
+    l.push(`Elemen visual utama: ${element} sebagai titik fokus komposisi.`);
+    l.push(`Mood & suasana: ${mood} — resonansi emosional kuat pada pembaca.`);
+    l.push(`Palet warna: ${palette} — kontras dan harmoni yang disengaja.`);
+    l.push('');
+    l.push(`Tipografi: ${typo}, terintegrasi indah dalam komposisi.`);
+    l.push('');
+    l.push(`Komposisi: sampul buku berkelas, desain editorial profesional, pencahayaan dramatis, tekstur kaya, kedalaman sinematik.`);
+    if (reference) l.push(`Referensi estetika: ${reference}.`);
+    l.push('');
+    l.push(`Teknis: ${ratio}, ${quality}, dioptimalkan untuk ${platform}, kualitas cetak siap terbit.`);
+    return l.join('\n');
+  }
+
+  function renderPrompt(text) {
+    const el = document.getElementById('prompt-output');
+    let html = text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    html = html.replace(/"([^"]+)"/g, `<span class="hl">"$1"</span>`);
+    html = html.replace(/\b(Visual Style|Main Visual Element|Mood &amp; Atmosphere|Color Palette|Typography|Composition|Technical|Gaya visual|Elemen visual utama|Mood &amp; suasana|Palet warna|Tipografi|Komposisi|Teknis)\b/g, `<span class="tag">$1</span>`);
+    el.innerHTML = html;
+    const w = document.getElementById('output-wrapper');
+    w.classList.add('visible');
+    setTimeout(() => w.scrollIntoView({behavior:'smooth',block:'start'}), 100);
+  }
+
+  function copyPrompt() {
+    if (!generatedPrompt) return;
+    navigator.clipboard.writeText(generatedPrompt).then(() => {
+      const t = document.getElementById('toast');
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2200);
+    });
+  }
+
+  function resetAll() {
+    document.querySelectorAll('input').forEach(i=>i.value='');
+    document.querySelectorAll('select').forEach(s=>s.selectedIndex=0);
+    document.querySelectorAll('textarea').forEach(t=>t.value='');
+    document.querySelectorAll('.chip').forEach(c=>c.classList.remove('active'));
+    document.getElementById('output-wrapper').classList.remove('visible');
+    generatedPrompt='';
+    updateStatus();
+    window.scrollTo({top:0,behavior:'smooth'});
+  }
+</script>
+</body>
+</html>
